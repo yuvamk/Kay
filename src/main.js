@@ -595,7 +595,7 @@ function initMusic() {
   panel.innerHTML = `
     <div class="nav-music-head">
       <span class="nav-music-title">music</span>
-      <div class="nav-music-head-actions">
+      <div class="nav-music-head-actions" id="music-nav-actions">
         <button class="music-btn-sm" id="music-prev" aria-label="Previous">⏮</button>
         <button class="music-btn-sm" id="music-next" aria-label="Next">⏭</button>
       </div>
@@ -625,12 +625,18 @@ function initMusic() {
       embedWrapEl.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
     }
     const embedEl = document.getElementById('spotify-embed');
+    const navActions = document.getElementById('music-nav-actions');
 
     if (isSpotifyUrl(song.url)) {
       audioEl.pause();
       audioEl.removeAttribute('src');
       audioEl.load();
-      if (embedEl) embedEl.src = spotifyEmbedUrl(song.url);
+      const isPlaylist = /open\.spotify\.com\/(playlist|album)/i.test(song.url);
+      if (embedEl) {
+        embedEl.src = spotifyEmbedUrl(song.url);
+        embedEl.height = isPlaylist ? '152' : '80';
+      }
+      if (navActions) navActions.style.display = isPlaylist ? 'none' : 'flex';
       embedWrapEl.classList.add('show');
       if (icon) icon.textContent = '♫';
       if (toggle) toggle.classList.add('active');
@@ -638,7 +644,8 @@ function initMusic() {
       if (embedEl) embedEl.src = '';
       audioEl.src = song.url;
       audioEl.load();
-      audioEl.play().then(()=>{ if(icon) icon.textContent='❚❚'; if(toggle) toggle.classList.add('active'); }).catch(()=>{ if(icon) icon.textContent='♫'; if(toggle) toggle.classList.remove('active'); });
+      audioEl.play().then(()=>{ if(icon) icon.textContent='♫'; if(toggle) toggle.classList.add('active'); }).catch(()=>{});
+      if (navActions) navActions.style.display = 'flex';
     }
   }
 
