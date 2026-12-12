@@ -583,25 +583,31 @@ function initScrollGlass() {
    =========================== */
 function initMusic() {
   audioEl = $('bg-music');
+  const toggle = $('music-toggle');
+  const icon = $('music-icon');
   if (!audioEl) return;
 
+  // Hidden player (keeps playing in background)
   const wrap = document.createElement('div');
-  wrap.className = 'spotify-player-wrap';
+  wrap.className = 'spotify-player-wrap hidden-player';
   wrap.innerHTML = `
-    <div class="spotify-mini-controls">
+    <div class="spotify-mini-controls nav-music-controls">
       <button class="music-btn-sm" id="music-prev" aria-label="Previous">⏮</button>
       <button class="music-btn-sm" id="music-next" aria-label="Next">⏭</button>
+      <button class="music-btn-sm" id="music-search-toggle" aria-label="Search">⌕</button>
     </div>
-    <div class="spotify-embed-wrap show" id="spotify-embed-wrap">
+    <div class="music-search-panel" id="music-search-panel">
+      <div class="music-search-head">
+        <input id="music-search-input" class="music-search-input" type="text" placeholder="Search song..." />
+        <button class="music-btn-sm" id="music-search-close" aria-label="Close">✕</button>
+      </div>
+      <div class="music-search-results" id="music-search-results"><div class="music-search-hint">Search a song and tap to play.</div></div>
+    </div>
+    <div class="spotify-embed-wrap show" id="spotify-embed-wrap" aria-hidden="true">
       <iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
     </div>
   `;
   document.body.appendChild(wrap);
-
-  const embed = $('spotify-embed');
-  const embedWrap = $('spotify-embed-wrap');
-  const prevBtn = $('music-prev');
-  const nextBtn = $('music-next');
 
   function getList() { return getPlaylist(); }
 
@@ -609,12 +615,11 @@ function initMusic() {
     const list = getList();
     const embedWrapEl = document.getElementById('spotify-embed-wrap');
     if (!embedWrapEl) return;
-    if (!list.length) { embedWrapEl.classList.remove('show'); return; }
+    if (!list.length) return;
     if (currentSongIndex < 0) currentSongIndex = 0;
     if (currentSongIndex >= list.length) currentSongIndex = 0;
     const song = list[currentSongIndex];
 
-    // restore spotify iframe if needed
     if (!document.getElementById('spotify-embed')) {
       embedWrapEl.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
     }
@@ -626,39 +631,106 @@ function initMusic() {
       audioEl.load();
       if (embedEl) embedEl.src = spotifyEmbedUrl(song.url);
       embedWrapEl.classList.add('show');
+      if (icon) icon.textContent = '❚❚';
+      if (toggle) toggle.classList.add('active');
     } else {
       if (embedEl) embedEl.src = '';
-      audioEl.pause();
-      embedWrapEl.innerHTML = '<audio id="fallback-audio" controls style="width:100%;height:48px;border-radius:12px;"></audio>';
-      const a = document.getElementById('fallback-audio');
-      if (a) { a.src = song.url; a.play().catch(()=>{}); }
-      embedWrapEl.classList.add('show');
+      audioEl.src = song.url;
+      audioEl.load();
+      audioEl.play().then(()=>{ if(icon) icon.textContent='❚❚'; if(toggle) toggle.classList.add('active'); }).catch(()=>{ if(icon) icon.textContent='♫'; if(toggle) toggle.classList.remove('active'); });
     }
   }
 
   function nextSong() {
     const list = getList(); if (!list.length) return;
     currentSongIndex = (currentSongIndex + 1) % list.length;
-    // restore iframe if needed
-    if (!document.getElementById('spotify-embed')) {
-      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
-    }
     loadCurrent();
   }
   function prevSong() {
     const list = getList(); if (!list.length) return;
     currentSongIndex = (currentSongIndex - 1 + list.length) % list.length;
-    if (!document.getElementById('spotify-embed')) {
-      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
-    }
     loadCurrent();
   }
 
-  // rebind because embedWrap innerHTML may be replaced
   document.addEventListener('click', (e) => {
     if (e.target && e.target.id === 'music-next') nextSong();
     if (e.target && e.target.id === 'music-prev') prevSong();
   });
+
+  // Search
+  const searchToggle = document.getElementById('music-search-toggle');
+  const searchClose = document.getElementById('music-search-close');
+  const searchInput = document.getElementById('music-search-input');
+  const resultsEl = document.getElementById('music-search-results');
+  const panel = document.getElementById('music-search-panel');
+  if (searchToggle && panel) searchToggle.addEventListener('click', () => { panel.classList.toggle('show'); if (panel.classList.contains('show')) searchInput?.focus(); });
+  if (searchClose && panel) searchClose.addEventListener('click', () => panel.classList.remove('show'));
+  let searchTimer = null;
+  async function doSearch(q) {
+    if (!resultsEl) return;
+    if (!q || q.trim().length < 2) { resultsEl.innerHTML = '<div class="music-search-hint">Type at least 2 letters.</div>'; return; }
+    resultsEl.innerHTML = '<div class="music-search-hint">Searching...</div>';
+    try {
+      const res = await fetch(`/api/spotify/search?q=${encodeURIComponent(q.trim())}`);
+      const json = await res.json();
+      const items = json.items || [];
+      if (!items.length) { resultsEl.innerHTML = '<div class="music-search-hint">No songs found.</div>'; return; }
+      resultsEl.innerHTML = items.map((item, i) => `
+        <button class="music-result" data-idx="${i}">
+          <span class="music-result-title">${escapeHtml(item.title)}</span>
+          <span class="music-result-sub">Play</span>
+        </button>
+      `).join('');
+      qa('.music-result', resultsEl).forEach((btn, i) => {
+        btn.addEventListener('click', () => {
+          const item = items[i];
+          if (!item) return;
+          // play selected spotify song
+          const embedWrapEl = document.getElementById('spotify-embed-wrap');
+          if (!document.getElementById('spotify-embed')) {
+            embedWrapEl.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+          }
+          const embedEl = document.getElementById('spotify-embed');
+          audioEl.pause();
+          if (item.url && isSpotifyUrl(item.url)) {
+            if (embedEl) embedEl.src = spotifyEmbedUrl(item.url);
+            embedWrapEl.classList.add('show');
+          } else if (item.previewUrl) {
+            if (embedEl) embedEl.src = '';
+            audioEl.src = item.previewUrl;
+            audioEl.play().catch(()=>{});
+          }
+          if (icon) icon.textContent = '❚❚';
+          if (toggle) toggle.classList.add('active');
+        });
+      });
+    } catch (err) {
+      console.warn(err);
+      resultsEl.innerHTML = '<div class="music-search-hint">Search unavailable.</div>';
+    }
+  }
+  if (searchInput) {
+    searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => doSearch(searchInput.value), 350); });
+    searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); doSearch(searchInput.value); } });
+  }
+
+  // Use navbar music button as show/hide + play trigger
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      const list = getList();
+      const song = list[currentSongIndex];
+      if (song && isSpotifyUrl(song.url)) {
+        // ensure loaded
+        const embedEl = document.getElementById('spotify-embed');
+        if (!embedEl || !embedEl.src) loadCurrent();
+        // toggle visibility minimal
+        wrap.classList.toggle('player-visible');
+      } else {
+        if (audioEl.paused) { if (!audioEl.src) loadCurrent(); else audioEl.play().catch(()=>{}); }
+        else audioEl.pause();
+      }
+    });
+  }
 
   const s = siteData.settings || {};
   const list = getList();

@@ -1721,3 +1721,43 @@ img, video, iframe { max-width: 100%; }
   .spotify-player-wrap { right: 8px; left: auto; width: 232px; bottom: 8px; }
   .spotify-mini-controls .music-btn-sm { width: 28px; height: 28px; font-size: 0.65rem; }
 }
+/* hidden background player */
+.spotify-player-wrap.hidden-player {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  bottom: auto;
+  width: 260px;
+  z-index: 420;
+}
+.spotify-player-wrap.hidden-player .spotify-embed-wrap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  left: -9999px;
+}
+.spotify-player-wrap.hidden-player.player-visible .spotify-embed-wrap {
+  position: static;
+  width: 100%;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+  left: auto;
+  margin-top: 6px;
+}
+.spotify-player-wrap.hidden-player .spotify-mini-controls {
+  justify-content: flex-end;
+}
+@media (max-width: 700px) {
+  .spotify-player-wrap.hidden-player { top: 70px; right: 10px; width: 232px; }
+}
+.spotify-player-wrap.hidden-player .music-search-panel {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 8px;
+  display: none;
+}
+.spotify-player-wrap.hidden-player .music-search-panel.show { display:block; }
