@@ -1,4 +1,4 @@
-# Bestie Birthday Website 🎂
+
 
 A cinematic, animated birthday wish website built with **GSAP** + **Three.js** (3D scroll gallery).
 
