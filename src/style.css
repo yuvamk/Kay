@@ -1695,3 +1695,28 @@ img, video, iframe { max-width: 100%; }
 }
 .tap-music.show { display: inline-flex; align-items:center; gap:8px; }
 @media (max-width: 700px) { .tap-music { bottom: 148px; } }
+/* minimal spotify wrap */
+.spotify-player-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 420;
+  width: 320px;
+  max-width: calc(100vw - 20px);
+}
+.spotify-mini-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.spotify-player-wrap .spotify-embed-wrap {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  right: auto;
+  bottom: auto;
+}
+@media (max-width: 700px) {
+  .spotify-player-wrap { left: 10px; right: 10px; width: auto; bottom: 14px; }
+}

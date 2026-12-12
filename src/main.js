@@ -583,113 +583,82 @@ function initScrollGlass() {
    =========================== */
 function initMusic() {
   audioEl = $('bg-music');
-  const toggle = $('music-toggle');
-  const icon = $('music-icon');
   if (!audioEl) return;
 
-  const player = document.createElement('div');
-  player.className = 'music-player';
-  player.innerHTML = `
-    <div class="music-player-main">
-      <div class="music-controls">
-        <button class="music-btn-sm" id="music-prev" aria-label="Previous song">⏮</button>
-        <button class="music-btn-sm play" id="music-play" aria-label="Play or pause">▶</button>
-        <button class="music-btn-sm" id="music-next" aria-label="Next song">⏭</button>
-      </div>
-      <div class="music-title-wrap">
-        <span class="music-label">now playing</span>
-        <span class="music-title" id="now-playing-title">Bhonduuu’s vibe</span>
-      </div>
+  const wrap = document.createElement('div');
+  wrap.className = 'spotify-player-wrap';
+  wrap.innerHTML = `
+    <div class="spotify-mini-controls">
+      <button class="music-btn-sm" id="music-prev" aria-label="Previous">⏮</button>
+      <button class="music-btn-sm" id="music-next" aria-label="Next">⏭</button>
+    </div>
+    <div class="spotify-embed-wrap show" id="spotify-embed-wrap">
+      <iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
     </div>
   `;
-  document.body.appendChild(player);
+  document.body.appendChild(wrap);
 
-  const embedWrap = document.createElement('div');
-  embedWrap.className = 'spotify-embed-wrap';
-  embedWrap.id = 'spotify-embed-wrap';
-  embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
-  document.body.appendChild(embedWrap);
-
-  const titleEl = player.querySelector('#now-playing-title');
-  const playBtn = player.querySelector('#music-play');
-  const prevBtn = player.querySelector('#music-prev');
-  const nextBtn = player.querySelector('#music-next');
   const embed = $('spotify-embed');
+  const embedWrap = $('spotify-embed-wrap');
+  const prevBtn = $('music-prev');
+  const nextBtn = $('music-next');
 
   function getList() { return getPlaylist(); }
-  function setTitle(name) { if (titleEl) titleEl.textContent = name || "Bhonduuu’s vibe"; }
-  function updatePlayIcon() {
-    if (playBtn) playBtn.textContent = musicState.playing ? '❚❚' : '▶';
-    if (toggle) toggle.classList.toggle('active', musicState.playing);
-    if (icon) icon.textContent = musicState.playing ? '❚❚' : '♫';
-  }
 
   function loadCurrent() {
     const list = getList();
-    if (!list.length) { setTitle('Add a song from admin'); embedWrap.classList.remove('show'); return; }
+    const embedWrapEl = document.getElementById('spotify-embed-wrap');
+    if (!embedWrapEl) return;
+    if (!list.length) { embedWrapEl.classList.remove('show'); return; }
     if (currentSongIndex < 0) currentSongIndex = 0;
     if (currentSongIndex >= list.length) currentSongIndex = 0;
     const song = list[currentSongIndex];
-    setTitle(song.title || "Bhonduuu’s vibe");
+
+    // restore spotify iframe if needed
+    if (!document.getElementById('spotify-embed')) {
+      embedWrapEl.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+    }
+    const embedEl = document.getElementById('spotify-embed');
 
     if (isSpotifyUrl(song.url)) {
       audioEl.pause();
-      const src = $('bg-music-source');
-      if (src) { src.removeAttribute('src'); src.src = ''; }
       audioEl.removeAttribute('src');
       audioEl.load();
-      embed.src = spotifyEmbedUrl(song.url);
-      embedWrap.classList.add('show');
-      musicState.playing = true;
-      updatePlayIcon();
+      if (embedEl) embedEl.src = spotifyEmbedUrl(song.url);
+      embedWrapEl.classList.add('show');
     } else {
-      embed.src = '';
-      embedWrap.classList.remove('show');
-      const source = $('bg-music-source');
-      if (source) source.src = song.url;
-      audioEl.src = song.url;
-      audioEl.load();
-      const p = audioEl.play();
-      if (p && p.then) p.then(()=>{ musicState.playing=true; updatePlayIcon(); }).catch(()=>{ musicState.playing=false; updatePlayIcon(); });
+      if (embedEl) embedEl.src = '';
+      audioEl.pause();
+      embedWrapEl.innerHTML = '<audio id="fallback-audio" controls style="width:100%;height:48px;border-radius:12px;"></audio>';
+      const a = document.getElementById('fallback-audio');
+      if (a) { a.src = song.url; a.play().catch(()=>{}); }
+      embedWrapEl.classList.add('show');
     }
   }
 
   function nextSong() {
-    const list = getList();
-    if (!list.length) return;
+    const list = getList(); if (!list.length) return;
     currentSongIndex = (currentSongIndex + 1) % list.length;
+    // restore iframe if needed
+    if (!document.getElementById('spotify-embed')) {
+      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+    }
     loadCurrent();
   }
   function prevSong() {
-    const list = getList();
-    if (!list.length) return;
+    const list = getList(); if (!list.length) return;
     currentSongIndex = (currentSongIndex - 1 + list.length) % list.length;
+    if (!document.getElementById('spotify-embed')) {
+      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+    }
     loadCurrent();
   }
-  function playPause() {
-    const list = getList();
-    const song = list[currentSongIndex];
-    if (song && isSpotifyUrl(song.url)) {
-      // toggle embed visibility
-      if (embedWrap.classList.contains('show')) { embedWrap.classList.remove('show'); musicState.playing=false; updatePlayIcon(); }
-      else { loadCurrent(); }
-      return;
-    }
-    if (audioEl.paused) {
-      if (!audioEl.src) loadCurrent();
-      else audioEl.play().catch(()=>{});
-    } else {
-      audioEl.pause();
-    }
-  }
 
-  playBtn.addEventListener('click', playPause);
-  nextBtn.addEventListener('click', nextSong);
-  prevBtn.addEventListener('click', prevSong);
-  if (toggle) toggle.addEventListener('click', () => { embedWrap.classList.toggle('show'); });
-  audioEl.addEventListener('ended', nextSong);
-  audioEl.addEventListener('play', () => { musicState.playing = true; updatePlayIcon(); });
-  audioEl.addEventListener('pause', () => { musicState.playing = false; updatePlayIcon(); });
+  // rebind because embedWrap innerHTML may be replaced
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'music-next') nextSong();
+    if (e.target && e.target.id === 'music-prev') prevSong();
+  });
 
   const s = siteData.settings || {};
   const list = getList();
