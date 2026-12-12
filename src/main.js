@@ -593,7 +593,7 @@ function initMusic() {
       <button class="music-btn-sm" id="music-next" aria-label="Next">⏭</button>
     </div>
     <div class="spotify-embed-wrap show" id="spotify-embed-wrap">
-      <iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+      <iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
     </div>
   `;
   document.body.appendChild(wrap);
@@ -616,7 +616,7 @@ function initMusic() {
 
     // restore spotify iframe if needed
     if (!document.getElementById('spotify-embed')) {
-      embedWrapEl.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+      embedWrapEl.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
     }
     const embedEl = document.getElementById('spotify-embed');
 
@@ -641,7 +641,7 @@ function initMusic() {
     currentSongIndex = (currentSongIndex + 1) % list.length;
     // restore iframe if needed
     if (!document.getElementById('spotify-embed')) {
-      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
     }
     loadCurrent();
   }
@@ -649,7 +649,7 @@ function initMusic() {
     const list = getList(); if (!list.length) return;
     currentSongIndex = (currentSongIndex - 1 + list.length) % list.length;
     if (!document.getElementById('spotify-embed')) {
-      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+      embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
     }
     loadCurrent();
   }
