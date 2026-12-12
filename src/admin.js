@@ -186,14 +186,14 @@ function renderPlaylist() {
 
 function renderSettings() {
   const s = data.settings || {};
-  $('setting-name').value = s.siteName || CONFIG.siteName || '';
-  $('setting-tagline').value = s.tagline || CONFIG.tagline || '';
-  $('setting-about').value = s.about || CONFIG.about || '';
-  $('setting-ig-handle').value = s.instagramHandle || CONFIG.instagramHandle || '';
-  $('setting-ig-url').value = s.instagramUrl || CONFIG.instagramUrl || '';
-  $('setting-email').value = s.contactEmail || CONFIG.contactEmail || '';
-  $('song-title').value = s.songTitle || CONFIG.defaultSong.title || '';
-  $('song-url').value = s.songUrl || CONFIG.defaultSong.url || '';
+  { const el=$('setting-name'); if(el) el.value = s.siteName || CONFIG.siteName || ''; }
+  { const el=$('setting-tagline'); if(el) el.value = s.tagline || CONFIG.tagline || ''; }
+  { const el=$('setting-about'); if(el) el.value = s.about || CONFIG.about || ''; }
+  { const el=$('setting-ig-handle'); if(el) el.value = s.instagramHandle || CONFIG.instagramHandle || ''; }
+  { const el=$('setting-ig-url'); if(el) el.value = s.instagramUrl || CONFIG.instagramUrl || ''; }
+  { const el=$('setting-email'); if(el) el.value = s.contactEmail || CONFIG.contactEmail || ''; }
+  const st = $('song-title'); if (st) st.value = s.songTitle || CONFIG.defaultSong.title || '';
+  const su = $('song-url'); if (su) su.value = s.songUrl || CONFIG.defaultSong.url || '';
 
   // Dynamic text fields
   const setVal = (id, val) => { const el = $(id); if (el) el.value = val || ''; };
@@ -341,7 +341,7 @@ function bindDelete() {
 
 function bindForms() {
   // Photo form
-  $('photo-form').addEventListener('submit', async (e) => {
+  $('photo-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('photo-submit');
     btn.disabled = true; btn.textContent = 'adding...';
@@ -370,7 +370,7 @@ function bindForms() {
   });
 
   // Cat form
-  $('cat-form').addEventListener('submit', async (e) => {
+  $('cat-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('cat-submit');
     btn.disabled = true; btn.textContent = 'adding...';
@@ -400,7 +400,7 @@ function bindForms() {
   });
 
   // Reel form
-  $('reel-form').addEventListener('submit', async (e) => {
+  $('reel-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('reel-submit');
     btn.disabled = true; btn.textContent = 'adding...';
@@ -448,7 +448,7 @@ function bindForms() {
   });
 
   // Settings form
-  $('settings-form').addEventListener('submit', async (e) => {
+  $('settings-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
       data.settings.siteName = $('setting-name').value.trim() || CONFIG.siteName;
