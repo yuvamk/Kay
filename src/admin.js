@@ -555,12 +555,18 @@ function bindForms() {
 
 /* ------------------ BOOT ------------------ */
 async function bootAdmin() {
-  await load();
+  try {
+    await load();
+  } catch (e) {
+    console.error('Load failed', e);
+    data = { settings: {}, photos: [], reels: [], cats: [] };
+  }
   renderAll();
   bindTabs();
   bindDelete();
   bindForms();
-  $('logout-btn').addEventListener('click', logout);
+  const logoutBtn = $('logout-btn');
+  if (logoutBtn) logoutBtn.addEventListener('click', logout);
 }
 
 function init() {
