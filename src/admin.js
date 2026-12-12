@@ -486,6 +486,35 @@ function bindForms() {
     }
   });
 
+  // Auto-fetch Spotify song details when link pasted
+  const songUrlInput = $('song-url');
+  const songTitleInput = $('song-title');
+  async function fetchSpotifyDetails(url) {
+    if (!url || !/open\.spotify\.com\/(track|album|playlist)/i.test(url)) return;
+    try {
+      setStatus('song-status', 'Fetching song details...');
+      const res = await fetch(`/api/spotify/resolve?url=${encodeURIComponent(url)}`);
+      const json = await res.json();
+      if (json && json.ok && json.item) {
+        if (songTitleInput && !songTitleInput.value.trim()) songTitleInput.value = json.item.title || '';
+        // store preview/image temporarily
+        songUrlInput.dataset.previewUrl = json.item.previewUrl || '';
+        songUrlInput.dataset.image = json.item.image || '';
+        setStatus('song-status', 'Song details fetched ✨', 'success');
+      } else {
+        setStatus('song-status', '');
+      }
+    } catch (e) {
+      console.warn(e);
+      setStatus('song-status', '');
+    }
+  }
+  if (songUrlInput) {
+    songUrlInput.addEventListener('change', () => fetchSpotifyDetails(songUrlInput.value.trim()));
+    songUrlInput.addEventListener('blur', () => fetchSpotifyDetails(songUrlInput.value.trim()));
+    songUrlInput.addEventListener('paste', () => setTimeout(() => fetchSpotifyDetails(songUrlInput.value.trim()), 100));
+  }
+
   // Song form (playlist)
   $('song-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -513,9 +542,26 @@ function bindForms() {
       }
       if (!songUrl) throw new Error('Please upload a song or paste a Spotify/mp3 link.');
 
-      const title = $('song-title').value.trim() || 'Bhonduuu’s vibe';
+      let title = $('song-title').value.trim();
+      let previewUrl = $('song-url').dataset.previewUrl || '';
+      let image = $('song-url').dataset.image || '';
+
+      // auto-fetch if spotify link and missing details
+      if (!title && /open\.spotify\.com\/(track|album|playlist)/i.test(songUrl)) {
+        try {
+          const res = await fetch(`/api/spotify/resolve?url=${encodeURIComponent(songUrl)}`);
+          const json = await res.json();
+          if (json && json.ok && json.item) {
+            title = title || json.item.title || '';
+            previewUrl = previewUrl || json.item.previewUrl || '';
+            image = image || json.item.image || '';
+          }
+        } catch {}
+      }
+      if (!title) title = 'Bhonduuu’s vibe';
+
       if (!Array.isArray(data.settings.playlist)) data.settings.playlist = [];
-      data.settings.playlist.push({ id: uid('song'), title, url: songUrl, createdAt: Date.now() });
+      data.settings.playlist.push({ id: uid('song'), title, url: songUrl, previewUrl, image, createdAt: Date.now() });
 
       // If first song, make default
       if (data.settings.playlist.length === 1) data.settings.defaultSongIndex = 0;
@@ -525,6 +571,8 @@ function bindForms() {
 
       await save();
       $('song-form').reset();
+      $('song-url').dataset.previewUrl = '';
+      $('song-url').dataset.image = '';
       hideProgress('song-progress-wrap', 'song-progress', 'song-progress-text');
       renderPlaylist();
       setStatus('song-status', 'Song added to playlist! 🎵', 'success');

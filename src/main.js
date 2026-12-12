@@ -710,11 +710,13 @@ function initMusic() {
     }
   }
 
-  function playPause() {
+  async function playPause() {
     if (audioEl.paused) {
-      // if no src, load current
-      if (!audioEl.currentSrc && !audioEl.querySelector('source')?.src) loadCurrent(false);
-      tryPlay();
+      if (!audioEl.src || audioEl.src === window.location.href || audioEl.readyState === 0) {
+        await loadCurrent(true);
+      } else {
+        tryPlay();
+      }
     } else {
       audioEl.pause();
       musicState.playing = false;
@@ -722,17 +724,17 @@ function initMusic() {
     }
   }
 
-  function nextSong() {
+  async function nextSong() {
     const list = playableSongs();
     if (!list.length) return;
     currentSongIndex = (currentSongIndex + 1) % list.length;
-    loadCurrent(true);
+    await loadCurrent(true);
   }
-  function prevSong() {
+  async function prevSong() {
     const list = playableSongs();
     if (!list.length) return;
     currentSongIndex = (currentSongIndex - 1 + list.length) % list.length;
-    loadCurrent(true);
+    await loadCurrent(true);
   }
 
   playBtn.addEventListener('click', playPause);
@@ -828,30 +830,34 @@ function initMusic() {
 
   // Auto-play on open (best effort) + retry on first interaction
   const attemptAutoplay = async () => {
-    // ensure source loaded
-    if (!audioEl.currentSrc || audioEl.currentSrc === window.location.href) {
-      await loadCurrent(false);
+    if (!audioEl.src || audioEl.src === window.location.href || audioEl.readyState === 0) {
+      await loadCurrent(true);
+    } else {
+      tryPlay();
     }
-    tryPlay();
   };
-  setTimeout(attemptAutoplay, 500);
-  setTimeout(() => { if (audioEl.paused) showTap(); }, 1800);
+
+  // show prompt early on mobile
+  setTimeout(() => { if (audioEl.paused) showTap(); }, 800);
+  setTimeout(() => attemptAutoplay(), 300);
 
   let retried = false;
   const onFirst = async () => {
     if (retried) return;
     retried = true;
+    hideTap();
     if (audioEl.paused) {
-      await loadCurrent(false);
-      tryPlay();
+      await loadCurrent(true);
     }
     window.removeEventListener('pointerdown', onFirst);
     window.removeEventListener('touchstart', onFirst);
     window.removeEventListener('keydown', onFirst);
+    window.removeEventListener('click', onFirst);
   };
   window.addEventListener('pointerdown', onFirst);
   window.addEventListener('touchstart', onFirst);
   window.addEventListener('keydown', onFirst);
+  window.addEventListener('click', onFirst);
 }
 
 /* ===========================
