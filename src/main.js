@@ -600,34 +600,23 @@ function initMusic() {
         <span class="music-label">now playing</span>
         <span class="music-title" id="now-playing-title">Bhonduuu’s vibe</span>
       </div>
-      <button class="music-btn-sm" id="music-search-toggle" aria-label="Search songs">⌕</button>
     </div>
   `;
   document.body.appendChild(player);
 
-  const panel = document.createElement('div');
-  panel.className = 'music-search-panel';
-  panel.id = 'music-search-panel';
-  panel.innerHTML = `
-    <div class="music-search-head">
-      <input id="music-search-input" class="music-search-input" type="text" placeholder="Search song..." />
-      <button class="music-btn-sm" id="music-search-close" aria-label="Close">✕</button>
-    </div>
-    <div class="music-search-results" id="music-search-results">
-      <div class="music-search-hint">Search a song and tap to play.</div>
-    </div>
-  `;
-  document.body.appendChild(panel);
+  const embedWrap = document.createElement('div');
+  embedWrap.className = 'spotify-embed-wrap';
+  embedWrap.id = 'spotify-embed-wrap';
+  embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+  document.body.appendChild(embedWrap);
 
   const titleEl = player.querySelector('#now-playing-title');
   const playBtn = player.querySelector('#music-play');
   const prevBtn = player.querySelector('#music-prev');
   const nextBtn = player.querySelector('#music-next');
-  const searchToggle = player.querySelector('#music-search-toggle');
-  const searchClose = panel.querySelector('#music-search-close');
-  const searchInput = panel.querySelector('#music-search-input');
-  const resultsEl = panel.querySelector('#music-search-results');
+  const embed = $('spotify-embed');
 
+  function getList() { return getPlaylist(); }
   function setTitle(name) { if (titleEl) titleEl.textContent = name || "Bhonduuu’s vibe"; }
   function updatePlayIcon() {
     if (playBtn) playBtn.textContent = musicState.playing ? '❚❚' : '▶';
@@ -635,187 +624,78 @@ function initMusic() {
     if (icon) icon.textContent = musicState.playing ? '❚❚' : '♫';
   }
 
-  function getPlayableList() {
-    const raw = getPlaylist();
-    return raw.map(item => {
-      if (!item) return null;
-      if (isSpotifyUrl(item.url) && item.previewUrl) return { ...item, playUrl: item.previewUrl };
-      if (isSpotifyUrl(item.url)) return { ...item, playUrl: '', needsResolve: true };
-      return { ...item, playUrl: item.url };
-    }).filter(Boolean);
-  }
-
-  async function resolveSpotifyPreview(song) {
-    if (!song || !song.url) return '';
-    try {
-      const res = await fetch(`/api/spotify/resolve?url=${encodeURIComponent(song.url)}`);
-      const json = await res.json();
-      if (json && json.ok && json.item && json.item.previewUrl) return json.item.previewUrl;
-    } catch (e) { console.warn('resolve failed', e); }
-    return '';
-  }
-
-  async function loadCurrent(autoplay = false) {
-    const list = getPlayableList();
-    if (!list.length) { setTitle('Add a song from admin'); return; }
+  function loadCurrent() {
+    const list = getList();
+    if (!list.length) { setTitle('Add a song from admin'); embedWrap.classList.remove('show'); return; }
     if (currentSongIndex < 0) currentSongIndex = 0;
     if (currentSongIndex >= list.length) currentSongIndex = 0;
     const song = list[currentSongIndex];
     setTitle(song.title || "Bhonduuu’s vibe");
 
-    let playUrl = song.playUrl;
-    if (!playUrl && song.needsResolve && isSpotifyUrl(song.url)) {
-      playUrl = await resolveSpotifyPreview(song);
-      if (playUrl) song.playUrl = playUrl;
-    }
-    if (!playUrl) {
-      // try next playable in playlist
-      for (let i = 0; i < list.length; i++) {
-        const idx = (currentSongIndex + 1 + i) % list.length;
-        const cand = list[idx];
-        let u = cand.playUrl;
-        if (!u && cand.needsResolve) { u = await resolveSpotifyPreview(cand); if (u) cand.playUrl = u; }
-        if (u) { currentSongIndex = idx; return loadCurrent(autoplay); }
-      }
-      setTitle('No playable song (add mp3 in admin)');
-      return;
-    }
-
-    const source = $('bg-music-source');
-    if (source) source.src = playUrl;
-    audioEl.load();
-    if (autoplay) tryPlay();
-  }
-
-  function tryPlay() {
-    const p = audioEl.play();
-    if (p && p.then) p.then(() => { musicState.playing = true; updatePlayIcon(); hideTap(); }).catch(() => { musicState.playing = false; updatePlayIcon(); showTap(); });
-  }
-
-  async function playPause() {
-    if (audioEl.paused) {
-      if (!audioEl.src || audioEl.src === window.location.href || audioEl.readyState === 0) await loadCurrent(true);
-      else tryPlay();
-    } else {
+    if (isSpotifyUrl(song.url)) {
       audioEl.pause();
-      musicState.playing = false;
+      const src = $('bg-music-source');
+      if (src) { src.removeAttribute('src'); src.src = ''; }
+      audioEl.removeAttribute('src');
+      audioEl.load();
+      embed.src = spotifyEmbedUrl(song.url);
+      embedWrap.classList.add('show');
+      musicState.playing = true;
       updatePlayIcon();
+    } else {
+      embed.src = '';
+      embedWrap.classList.remove('show');
+      const source = $('bg-music-source');
+      if (source) source.src = song.url;
+      audioEl.src = song.url;
+      audioEl.load();
+      const p = audioEl.play();
+      if (p && p.then) p.then(()=>{ musicState.playing=true; updatePlayIcon(); }).catch(()=>{ musicState.playing=false; updatePlayIcon(); });
     }
   }
 
-  async function nextSong() {
-    const list = getPlayableList();
+  function nextSong() {
+    const list = getList();
     if (!list.length) return;
     currentSongIndex = (currentSongIndex + 1) % list.length;
-    await loadCurrent(true);
+    loadCurrent();
   }
-  async function prevSong() {
-    const list = getPlayableList();
+  function prevSong() {
+    const list = getList();
     if (!list.length) return;
     currentSongIndex = (currentSongIndex - 1 + list.length) % list.length;
-    await loadCurrent(true);
+    loadCurrent();
+  }
+  function playPause() {
+    const list = getList();
+    const song = list[currentSongIndex];
+    if (song && isSpotifyUrl(song.url)) {
+      // toggle embed visibility
+      if (embedWrap.classList.contains('show')) { embedWrap.classList.remove('show'); musicState.playing=false; updatePlayIcon(); }
+      else { loadCurrent(); }
+      return;
+    }
+    if (audioEl.paused) {
+      if (!audioEl.src) loadCurrent();
+      else audioEl.play().catch(()=>{});
+    } else {
+      audioEl.pause();
+    }
   }
 
   playBtn.addEventListener('click', playPause);
   nextBtn.addEventListener('click', nextSong);
   prevBtn.addEventListener('click', prevSong);
-  if (toggle) toggle.addEventListener('click', playPause);
-  audioEl.addEventListener('ended', () => { nextSong(); });
-  audioEl.addEventListener('play', () => { musicState.playing = true; updatePlayIcon(); hideTap(); });
+  if (toggle) toggle.addEventListener('click', () => { embedWrap.classList.toggle('show'); });
+  audioEl.addEventListener('ended', nextSong);
+  audioEl.addEventListener('play', () => { musicState.playing = true; updatePlayIcon(); });
   audioEl.addEventListener('pause', () => { musicState.playing = false; updatePlayIcon(); });
 
-  // Search Spotify and play in our player
-  searchToggle.addEventListener('click', () => { panel.classList.toggle('show'); if (panel.classList.contains('show')) searchInput.focus(); });
-  searchClose.addEventListener('click', () => panel.classList.remove('show'));
-
-  let searchTimer = null;
-  async function doSearch(q) {
-    if (!q || q.trim().length < 2) { resultsEl.innerHTML = '<div class="music-search-hint">Type at least 2 letters to search.</div>'; return; }
-    resultsEl.innerHTML = '<div class="music-search-hint">Searching...</div>';
-    try {
-      const res = await fetch(`/api/spotify/search?q=${encodeURIComponent(q.trim())}`);
-      const json = await res.json();
-      const items = json.items || [];
-      if (!items.length) { resultsEl.innerHTML = '<div class="music-search-hint">No songs found.</div>'; return; }
-      resultsEl.innerHTML = items.map((item, i) => `
-        <button class="music-result" data-idx="${i}">
-          <span class="music-result-title">${escapeHtml(item.title)}</span>
-          <span class="music-result-sub">${item.previewUrl ? 'Play' : 'Open'}</span>
-        </button>
-      `).join('');
-      qa('.music-result', resultsEl).forEach((btn, i) => {
-        btn.addEventListener('click', async () => {
-          const item = items[i];
-          let playUrl = item.previewUrl || '';
-          if (!playUrl && item.url) {
-            // try resolving preview
-            try {
-              const r = await fetch(`/api/spotify/resolve?url=${encodeURIComponent(item.url)}`);
-              const j = await r.json();
-              playUrl = j?.item?.previewUrl || '';
-            } catch {}
-          }
-          if (playUrl) {
-            setTitle(item.title);
-            const source = $('bg-music-source');
-            if (source) source.src = playUrl;
-            audioEl.load();
-            tryPlay();
-          } else {
-            setTitle(item.title || 'No preview available');
-            resultsEl.innerHTML = '<div class="music-search-hint">This song has no playable preview. Add an MP3 link/upload in admin for full playback.</div>';
-          }
-        });
-      });
-    } catch (err) {
-      console.warn(err);
-      resultsEl.innerHTML = '<div class="music-search-hint">Search unavailable right now.</div>';
-    }
-  }
-  searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => doSearch(searchInput.value), 350); });
-  searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); doSearch(searchInput.value); } });
-
-  // Tap prompt
-  const tapPrompt = document.createElement('button');
-  tapPrompt.className = 'tap-music';
-  tapPrompt.innerHTML = '<span>🎵</span><span>Tap to start music</span>';
-  document.body.appendChild(tapPrompt);
-  function hideTap(){ tapPrompt.classList.remove('show'); }
-  function showTap(){ if (audioEl.paused) tapPrompt.classList.add('show'); }
-  tapPrompt.addEventListener('click', async () => { hideTap(); await loadCurrent(true); });
-
-  // Init + autoplay
   const s = siteData.settings || {};
-  const list = getPlayableList();
+  const list = getList();
   const def = Math.min(Math.max(0, Number(s.defaultSongIndex || 0)), Math.max(0, list.length - 1));
   currentSongIndex = def;
-  loadCurrent(false);
-
-  const attemptAutoplay = async () => {
-    if (!audioEl.src || audioEl.src === window.location.href || audioEl.readyState === 0) {
-      await loadCurrent(true);
-    } else {
-      tryPlay();
-    }
-  };
-  setTimeout(() => attemptAutoplay(), 400);
-  setTimeout(() => { if (audioEl.paused) showTap(); }, 1200);
-
-  let retried = false;
-  const onFirst = async () => {
-    if (retried) return;
-    retried = true;
-    hideTap();
-    if (audioEl.paused) await loadCurrent(true);
-    window.removeEventListener('pointerdown', onFirst);
-    window.removeEventListener('touchstart', onFirst);
-    window.removeEventListener('keydown', onFirst);
-    window.removeEventListener('click', onFirst);
-  };
-  window.addEventListener('pointerdown', onFirst);
-  window.addEventListener('touchstart', onFirst);
-  window.addEventListener('keydown', onFirst);
-  window.addEventListener('click', onFirst);
+  loadCurrent();
 }
 
 /* ===========================
