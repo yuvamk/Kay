@@ -585,6 +585,7 @@ function initMusic() {
   audioEl = $('bg-music');
   const toggle = $('music-toggle');
   const icon = $('music-icon');
+  if (icon) icon.textContent = '♫';
   if (!audioEl) return;
 
   // Panel (opens from nav music icon)
@@ -631,7 +632,7 @@ function initMusic() {
       audioEl.load();
       if (embedEl) embedEl.src = spotifyEmbedUrl(song.url);
       embedWrapEl.classList.add('show');
-      if (icon) icon.textContent = '❚❚';
+      if (icon) icon.textContent = '♫';
       if (toggle) toggle.classList.add('active');
     } else {
       if (embedEl) embedEl.src = '';
@@ -693,7 +694,7 @@ function initMusic() {
             audioEl.src = item.previewUrl;
             audioEl.play().catch(()=>{});
           }
-          if (icon) icon.textContent = '❚❚';
+          if (icon) icon.textContent = '♫';
           if (toggle) toggle.classList.add('active');
         });
       });
