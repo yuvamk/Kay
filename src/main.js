@@ -587,27 +587,27 @@ function initMusic() {
   const icon = $('music-icon');
   if (!audioEl) return;
 
-  // Hidden player (keeps playing in background)
-  const wrap = document.createElement('div');
-  wrap.className = 'spotify-player-wrap hidden-player';
-  wrap.innerHTML = `
-    <div class="spotify-mini-controls nav-music-controls">
-      <button class="music-btn-sm" id="music-prev" aria-label="Previous">⏮</button>
-      <button class="music-btn-sm" id="music-next" aria-label="Next">⏭</button>
-      <button class="music-btn-sm" id="music-search-toggle" aria-label="Search">⌕</button>
-    </div>
-    <div class="music-search-panel" id="music-search-panel">
-      <div class="music-search-head">
-        <input id="music-search-input" class="music-search-input" type="text" placeholder="Search song..." />
-        <button class="music-btn-sm" id="music-search-close" aria-label="Close">✕</button>
+  // Panel (opens from nav music icon)
+  const panel = document.createElement('div');
+  panel.className = 'nav-music-panel';
+  panel.id = 'nav-music-panel';
+  panel.innerHTML = `
+    <div class="nav-music-head">
+      <span class="nav-music-title">music</span>
+      <div class="nav-music-head-actions">
+        <button class="music-btn-sm" id="music-prev" aria-label="Previous">⏮</button>
+        <button class="music-btn-sm" id="music-next" aria-label="Next">⏭</button>
       </div>
-      <div class="music-search-results" id="music-search-results"><div class="music-search-hint">Search a song and tap to play.</div></div>
     </div>
+    <div class="music-search-head">
+      <input id="music-search-input" class="music-search-input" type="text" placeholder="Search a song..." />
+    </div>
+    <div class="music-search-results" id="music-search-results"><div class="music-search-hint">Search a song and tap to play.</div></div>
     <div class="spotify-embed-wrap show" id="spotify-embed-wrap" aria-hidden="true">
       <iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
     </div>
   `;
-  document.body.appendChild(wrap);
+  document.body.appendChild(panel);
 
   function getList() { return getPlaylist(); }
 
@@ -658,17 +658,12 @@ function initMusic() {
   });
 
   // Search
-  const searchToggle = document.getElementById('music-search-toggle');
-  const searchClose = document.getElementById('music-search-close');
   const searchInput = document.getElementById('music-search-input');
   const resultsEl = document.getElementById('music-search-results');
-  const panel = document.getElementById('music-search-panel');
-  if (searchToggle && panel) searchToggle.addEventListener('click', () => { panel.classList.toggle('show'); if (panel.classList.contains('show')) searchInput?.focus(); });
-  if (searchClose && panel) searchClose.addEventListener('click', () => panel.classList.remove('show'));
   let searchTimer = null;
   async function doSearch(q) {
     if (!resultsEl) return;
-    if (!q || q.trim().length < 2) { resultsEl.innerHTML = '<div class="music-search-hint">Type at least 2 letters.</div>'; return; }
+    if (!q || q.trim().length < 2) { resultsEl.innerHTML = '<div class="music-search-hint">Search a song and tap to play.</div>'; return; }
     resultsEl.innerHTML = '<div class="music-search-hint">Searching...</div>';
     try {
       const res = await fetch(`/api/spotify/search?q=${encodeURIComponent(q.trim())}`);
@@ -685,7 +680,6 @@ function initMusic() {
         btn.addEventListener('click', () => {
           const item = items[i];
           if (!item) return;
-          // play selected spotify song
           const embedWrapEl = document.getElementById('spotify-embed-wrap');
           if (!document.getElementById('spotify-embed')) {
             embedWrapEl.innerHTML = '<iframe id="spotify-embed" style="border-radius:10px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
@@ -694,7 +688,6 @@ function initMusic() {
           audioEl.pause();
           if (item.url && isSpotifyUrl(item.url)) {
             if (embedEl) embedEl.src = spotifyEmbedUrl(item.url);
-            embedWrapEl.classList.add('show');
           } else if (item.previewUrl) {
             if (embedEl) embedEl.src = '';
             audioEl.src = item.previewUrl;
@@ -714,23 +707,24 @@ function initMusic() {
     searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); doSearch(searchInput.value); } });
   }
 
-  // Use navbar music button as show/hide + play trigger
+  // Toggle panel from nav music icon
   if (toggle) {
-    toggle.addEventListener('click', () => {
-      const list = getList();
-      const song = list[currentSongIndex];
-      if (song && isSpotifyUrl(song.url)) {
-        // ensure loaded
-        const embedEl = document.getElementById('spotify-embed');
-        if (!embedEl || !embedEl.src) loadCurrent();
-        // toggle visibility minimal
-        wrap.classList.toggle('player-visible');
-      } else {
-        if (audioEl.paused) { if (!audioEl.src) loadCurrent(); else audioEl.play().catch(()=>{}); }
-        else audioEl.pause();
-      }
+    toggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      panel.classList.toggle('show');
+      // ensure current song loaded
+      const embedEl = document.getElementById('spotify-embed');
+      if (panel.classList.contains('show') && embedEl && !embedEl.src) loadCurrent();
     });
   }
+
+  // close when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!panel.classList.contains('show')) return;
+    if (panel.contains(e.target) || (toggle && toggle.contains(e.target))) return;
+    panel.classList.remove('show');
+  });
 
   const s = siteData.settings || {};
   const list = getList();
