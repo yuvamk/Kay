@@ -1787,3 +1787,23 @@ img, video, iframe { max-width: 100%; }
 @media (max-width: 700px) {
   .nav-music-panel { top: 74px; right: 10px; width: calc(100vw - 20px); }
 }
+/* reel sound button */
+.reel-sound-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.7);
+  background: rgba(47,36,34,0.55);
+  color: #fff;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
+  backdrop-filter: blur(6px);
+}
+.reel-sound-btn:hover { transform: scale(1.05); }

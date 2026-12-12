@@ -376,7 +376,8 @@ function renderReels() {
       return `
         <article class="reel-card">
           <div class="reel-media">
-            <video src="${escapeHtml(r.url)}" controls playsinline preload="metadata" poster="${escapeHtml(r.thumbnail || '')}"></video>
+            <video class="reel-video" src="${escapeHtml(r.url)}" autoplay muted loop playsinline preload="metadata" poster="${escapeHtml(r.thumbnail || '')}"></video>
+            <button class="reel-sound-btn" type="button" aria-label="Toggle sound">🔇</button>
           </div>
           <div class="reel-meta">
             <p class="reel-caption">${caption}</p>
@@ -384,22 +385,37 @@ function renderReels() {
           </div>
         </article>`;
     }
-    // generic link
+    // generic link/video fallback
     return `
       <article class="reel-card">
-        <a class="reel-media" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">
-          <div style="text-align:center;padding:24px;">
-            <div style="font-size:2.4rem;margin-bottom:10px;">🎬</div>
-            <div style="font-family:'Baloo 2',sans-serif;font-size:1.2rem;font-weight:800;color:#4a3d3b;">Watch reel</div>
-          </div>
-          <div class="reel-play"><div class="reel-play-btn">▶</div></div>
-        </a>
+        <div class="reel-media">
+          <video class="reel-video" src="${escapeHtml(r.url)}" autoplay muted loop playsinline preload="metadata"></video>
+          <button class="reel-sound-btn" type="button" aria-label="Toggle sound">🔇</button>
+        </div>
         <div class="reel-meta">
           <p class="reel-caption">${caption}</p>
-          <p class="reel-tag">tap to open</p>
+          <p class="reel-tag">reel</p>
         </div>
       </article>`;
   }).join('');
+
+  // sound toggles + ensure autoplay
+  qa('.reel-card', grid).forEach((card) => {
+    const video = card.querySelector('video');
+    const btn = card.querySelector('.reel-sound-btn');
+    if (video) {
+      video.muted = true;
+      const p = video.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+    if (video && btn) {
+      btn.addEventListener('click', () => {
+        video.muted = !video.muted;
+        btn.textContent = video.muted ? '🔇' : '🔊';
+        if (video.paused) video.play().catch(()=>{});
+      });
+    }
+  });
 }
 
 /* ===========================
