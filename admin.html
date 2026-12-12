@@ -272,6 +272,14 @@
             <div class="panel-card">
               <h3 class="panel-title">Website song 🎵</h3>
               <p class="panel-sub">Set the song that plays on the website. You can paste a direct audio URL (.mp3) or upload a song file.</p>
+              <div class="stack-form" style="margin-bottom:18px;">
+                <label class="field">
+                  <span class="field-label">Search song from Spotify</span>
+                  <input class="field-input" type="text" id="admin-song-search" placeholder="Type song name..." />
+                </label>
+                <div class="items-list" id="admin-song-results" style="max-height:260px;"></div>
+              </div>
+
               <form id="song-form" class="stack-form">
                 <label class="field">
                   <span class="field-label">Song title</span>

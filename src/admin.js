@@ -486,6 +486,53 @@ function bindForms() {
     }
   });
 
+  // Admin Spotify search (select song)
+  const adminSearch = $('admin-song-search');
+  const adminResults = $('admin-song-results');
+  let adminSearchTimer = null;
+  async function doAdminSongSearch(q) {
+    if (!adminResults) return;
+    if (!q || q.trim().length < 2) { adminResults.innerHTML = '<div class="empty-list">Search a song from Spotify.</div>'; return; }
+    adminResults.innerHTML = '<div class="empty-list">Searching...</div>';
+    try {
+      const res = await fetch(`/api/spotify/search?q=${encodeURIComponent(q.trim())}`);
+      const json = await res.json();
+      const items = json.items || [];
+      if (!items.length) { adminResults.innerHTML = '<div class="empty-list">No songs found.</div>'; return; }
+      adminResults.innerHTML = items.map((item, i) => `
+        <div class="item-card" style="cursor:pointer" data-song-result="${i}">
+          <div class="item-thumb cat" style="width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;">🎵</div>
+          <div>
+            <div class="item-title">${esc(item.title || 'Song')}</div>
+            <div class="item-meta">${item.previewUrl ? 'Playable preview available' : 'No preview (can still save link)'}</div>
+          </div>
+          <div class="item-actions"><button class="btn-ghost btn-small" type="button">Select</button></div>
+        </div>
+      `).join('');
+      qa('[data-song-result]', adminResults).forEach((el, i) => {
+        el.addEventListener('click', () => {
+          const item = items[i];
+          if (!item) return;
+          $('song-title').value = item.title || '';
+          $('song-url').value = item.url || '';
+          $('song-url').dataset.previewUrl = item.previewUrl || '';
+          $('song-url').dataset.image = item.image || '';
+          setStatus('song-status', 'Song selected. Click "add to playlist" to save it.', 'success');
+          window.scrollTo({ top: $('song-form').offsetTop - 120, behavior: 'smooth' });
+        });
+      });
+    } catch (err) {
+      console.warn(err);
+      adminResults.innerHTML = '<div class="empty-list">Search failed. Try again.</div>';
+    }
+  }
+  if (adminSearch) {
+    adminSearch.addEventListener('input', () => {
+      clearTimeout(adminSearchTimer);
+      adminSearchTimer = setTimeout(() => doAdminSongSearch(adminSearch.value), 350);
+    });
+  }
+
   // Auto-fetch Spotify song details when link pasted
   const songUrlInput = $('song-url');
   const songTitleInput = $('song-title');
@@ -563,9 +610,9 @@ function bindForms() {
       if (!Array.isArray(data.settings.playlist)) data.settings.playlist = [];
       data.settings.playlist.push({ id: uid('song'), title, url: songUrl, previewUrl, image, createdAt: Date.now() });
 
-      // If first song, make default
-      if (data.settings.playlist.length === 1) data.settings.defaultSongIndex = 0;
-      const def = data.settings.playlist[data.settings.defaultSongIndex || 0] || data.settings.playlist[0];
+      // Make newly added song the default
+      data.settings.defaultSongIndex = data.settings.playlist.length - 1;
+      const def = data.settings.playlist[data.settings.defaultSongIndex];
       data.settings.songUrl = def.url;
       data.settings.songTitle = def.title || '';
 

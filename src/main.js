@@ -744,16 +744,26 @@ function initMusic() {
         </button>
       `).join('');
       qa('.music-result', resultsEl).forEach((btn, i) => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const item = items[i];
-          if (item.previewUrl) {
+          let playUrl = item.previewUrl || '';
+          if (!playUrl && item.url) {
+            // try resolving preview
+            try {
+              const r = await fetch(`/api/spotify/resolve?url=${encodeURIComponent(item.url)}`);
+              const j = await r.json();
+              playUrl = j?.item?.previewUrl || '';
+            } catch {}
+          }
+          if (playUrl) {
             setTitle(item.title);
             const source = $('bg-music-source');
-            if (source) source.src = item.previewUrl;
+            if (source) source.src = playUrl;
             audioEl.load();
             tryPlay();
-          } else if (item.url) {
-            window.open(item.url, '_blank');
+          } else {
+            setTitle(item.title || 'No preview available');
+            resultsEl.innerHTML = '<div class="music-search-hint">This song has no playable preview. Add an MP3 link/upload in admin for full playback.</div>';
           }
         });
       });
