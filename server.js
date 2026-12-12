@@ -316,13 +316,15 @@ app.use((req, res) => {
 });
 
 initMongo()
-  .then(() => {
+  .catch((err) => {
+    console.error('[server] MongoDB connection failed, starting without DB:', err.message);
+    db = null;
+    collection = null;
+  })
+  .finally(() => {
     app.listen(PORT, () => {
       console.log(`[server] Running on http://127.0.0.1:${PORT}`);
       console.log(`[server] Admin: http://127.0.0.1:${PORT}/admin.html`);
+      console.log(`[server] Mongo connected: ${Boolean(collection)}`);
     });
-  })
-  .catch((err) => {
-    console.error('[server] Failed to start:', err);
-    process.exit(1);
   });
