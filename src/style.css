@@ -1555,13 +1555,14 @@ body.cursor-hover .cursor-ring {
 .music-title-wrap { min-width:0; }
 .music-label { display:block; font-size:0.56rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#a08e8c; }
 .music-title { display:block; font-size:0.76rem; font-weight:600; color:#4a3d3b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 160px; }
-.spotify-embed-wrap { position: fixed; right: 20px; bottom: 92px; width: 320px; max-width: calc(100vw - 40px); z-index: 399; border-radius: 16px; overflow:hidden; box-shadow: 0 12px 30px rgba(0,0,0,0.15); display:none; }
+.spotify-embed-wrap { position: fixed; right: 20px; bottom: 92px; width: 320px; max-width: calc(100vw - 24px); z-index: 399; border-radius: 14px; overflow:hidden; box-shadow: 0 12px 30px rgba(0,0,0,0.15); display:none; }
 .spotify-embed-wrap.show { display:block; }
-.spotify-embed-wrap iframe { display:block; width:100%; height: 152px; border:0; }
+.spotify-embed-wrap iframe { display:block; width:100%; height: 80px; border:0; }
 @media (max-width: 700px) {
-  .music-player { right: 12px; bottom: 88px; max-width: 260px; padding: 10px 10px; }
-  .spotify-embed-wrap { right: 12px; width: calc(100vw - 24px); bottom: 156px; }
-  .music-title { max-width: 100px; }
+  .music-player { right: 10px; bottom: 86px; max-width: 240px; padding: 8px 10px; }
+  .spotify-embed-wrap { right: 10px; left: 10px; width: auto; bottom: 145px; }
+  .spotify-embed-wrap iframe { height: 80px; }
+  .music-title { max-width: 90px; }
 }
 
 /* ===========================

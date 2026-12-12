@@ -607,7 +607,7 @@ function initMusic() {
   const embedWrap = document.createElement('div');
   embedWrap.className = 'spotify-embed-wrap';
   embedWrap.id = 'spotify-embed-wrap';
-  embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+  embedWrap.innerHTML = '<iframe id="spotify-embed" style="border-radius:12px" width="100%" height="80" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
   document.body.appendChild(embedWrap);
 
   const titleEl = player.querySelector('#now-playing-title');
