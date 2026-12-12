@@ -23,7 +23,7 @@ export const CONFIG = {
    *  ADMIN
    * ----------------------------- */
   // Simple password for /admin.html (change this!)
-  adminPassword: 'bhonduuu123',
+  adminPassword: 'khushi@123',
 
   /* -----------------------------
    *  CLOUDINARY (for photo/video uploads)

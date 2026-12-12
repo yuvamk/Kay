@@ -13,6 +13,8 @@ function defaultData() {
       contactEmail: CONFIG.contactEmail,
       songTitle: CONFIG.defaultSong.title || 'Bhonduuu’s vibe',
       songUrl: CONFIG.defaultSong.url || '/song.mp3',
+      playlist: [],
+      defaultSongIndex: 0,
       heroEyebrow: 'welcome to my little corner',
       heroTitleTop: "hey, i'm",
       heroSub: 'making reels, clicking cute photos, and romanticizing life one frame at a time.',

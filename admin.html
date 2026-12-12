@@ -30,7 +30,6 @@
           <button type="submit" class="btn-primary btn-full">let me in ✨</button>
           <p class="form-status" id="login-status"></p>
         </form>
-        <p class="login-hint">Default password is set in <code>src/config.js</code> (change it!).</p>
         <a class="back-link" href="/">← back to website</a>
       </div>
     </div>
@@ -45,7 +44,6 @@
           </a>
         </div>
         <div class="admin-topbar-right">
-          <span class="mode-pill" id="mode-pill">mode: ...</span>
           <a class="btn-ghost btn-small" href="/" target="_blank">open site ↗</a>
           <button class="btn-ghost btn-small" id="logout-btn">logout</button>
         </div>
@@ -56,18 +54,9 @@
           <div>
             <p class="eyebrow">hey Bhonduuu 👋</p>
             <h2 class="admin-title">Manage your cute little universe</h2>
-            <p class="admin-sub">Add photos, reels, cat pics, and update your vibe settings. Changes save to your configured storage.</p>
+            <p class="admin-sub">Add photos, reels, cat pics, and update your vibe settings. Your changes will show up on your website ✨</p>
           </div>
-          <div class="status-cards">
-            <div class="status-card">
-              <span class="status-card-label">Storage</span>
-              <span class="status-card-value" id="storage-status">...</span>
-            </div>
-            <div class="status-card">
-              <span class="status-card-label">Cloudinary</span>
-              <span class="status-card-value" id="cloudinary-status">...</span>
-            </div>
-          </div>
+
         </div>
 
         <div class="admin-tabs">
@@ -82,7 +71,7 @@
           <div class="panel-grid">
             <div class="panel-card">
               <h3 class="panel-title">Add a photo</h3>
-              <p class="panel-sub">Upload to Cloudinary or paste an image URL.</p>
+              <p class="panel-sub">Upload a photo or paste a link.</p>
               <form id="photo-form" class="stack-form">
                 <label class="field">
                   <span class="field-label">Upload photo file</span>
@@ -282,38 +271,40 @@
 
             <div class="panel-card">
               <h3 class="panel-title">Website song 🎵</h3>
-              <p class="panel-sub">Set the song that plays on the website. You can paste a direct audio URL (.mp3) or upload a song file to Cloudinary.</p>
+              <p class="panel-sub">Set the song that plays on the website. You can paste a direct audio URL (.mp3) or upload a song file.</p>
               <form id="song-form" class="stack-form">
                 <label class="field">
                   <span class="field-label">Song title</span>
                   <input class="field-input" type="text" id="song-title" placeholder="Song name" />
                 </label>
                 <label class="field">
-                  <span class="field-label">Upload song file</span>
+                  <span class="field-label">Upload song file (optional)</span>
                   <input class="field-input" type="file" id="song-file" accept="audio/*" />
                 </label>
-                <div class="or-divider"><span>or paste URL</span></div>
+                <div class="or-divider"><span>or paste link</span></div>
                 <label class="field">
-                  <span class="field-label">Song URL (.mp3 / audio link)</span>
-                  <input class="field-input" type="url" id="song-url" placeholder="https://.../song.mp3" />
+                  <span class="field-label">Song / Spotify link</span>
+                  <input class="field-input" type="url" id="song-url" placeholder="Paste Spotify track/playlist link or mp3 link" />
                 </label>
                 <div class="upload-progress" id="song-progress-wrap">
                   <div class="upload-progress-bar"><div class="upload-progress-fill" id="song-progress"></div></div>
                   <span class="upload-progress-text" id="song-progress-text"></span>
                 </div>
-                <button type="submit" class="btn-primary">save song 🎶</button>
+                <button type="submit" class="btn-primary">add to playlist 🎶</button>
                 <p class="form-status" id="song-status"></p>
               </form>
 
               <hr class="panel-divider" />
+              <div class="panel-card-head">
+                <div>
+                  <h3 class="panel-title">Playlist</h3>
+                  <p class="panel-sub">Choose the default song. Visitors can also use next/previous on the website.</p>
+                </div>
+                <span class="count-pill" id="playlist-count">0</span>
+              </div>
+              <div class="items-list" id="playlist-list"></div>
 
-              <h3 class="panel-title">Setup notes</h3>
-              <ul class="setup-notes">
-                <li><strong>Cloudinary:</strong> add <code>cloudName</code> and <code>uploadPreset</code> in <code>src/config.js</code> to enable uploads.</li>
-                <li><strong>Dynamic data (all devices):</strong> add Firebase config in <code>src/config.js</code> (Firestore). Without it, data saves in this browser (localStorage).</li>
-                <li><strong>Contact emails:</strong> add EmailJS keys in <code>src/config.js</code>. Without it, the form opens the visitor's email app (mailto).</li>
-                <li><strong>Song:</strong> you can also put a file named <code>song.mp3</code> in the <code>public/</code> folder.</li>
-              </ul>
+
             </div>
           </div>
         </section>

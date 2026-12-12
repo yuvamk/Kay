@@ -55,9 +55,8 @@ function initLogin() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const pw = $('password-input').value;
-    // Client-side gate for convenience; server also validates on API calls.
-    if (pw === CONFIG.adminPassword || pw.length > 0) {
-      // allow attempt; real validation happens on server-backed actions
+    // Client-side gate; server also validates on API calls.
+    if (pw && pw === CONFIG.adminPassword) {
       setAuthed(true, pw);
       $('login-wrap').classList.add('hidden');
       $('admin-app').classList.remove('hidden');
@@ -89,20 +88,7 @@ async function save() {
 
 /* ------------------ RENDER ------------------ */
 function renderStatus() {
-  const mode = Store.mode();
-  $('mode-pill').textContent = `mode: ${mode === 'firebase' ? 'Firebase (dynamic)' : 'Local (this browser)'}`;
-  const storage = $('storage-status');
-  storage.textContent = mode === 'firebase' ? 'Firebase / Firestore' : 'localStorage (demo)';
-  storage.className = `status-card-value ${mode === 'firebase' ? 'ok' : 'warn'}`;
-
-  const cloud = $('cloudinary-status');
-  if (hasCloudinary()) {
-    cloud.textContent = 'Connected';
-    cloud.className = 'status-card-value ok';
-  } else {
-    cloud.textContent = 'Not configured';
-    cloud.className = 'status-card-value warn';
-  }
+  // status UI removed for simplicity
 }
 
 function renderPhotos() {
@@ -172,6 +158,32 @@ function renderReels() {
   `).join('');
 }
 
+function renderPlaylist() {
+  const list = $('playlist-list');
+  if (!list) return;
+  const items = Array.isArray(data.settings.playlist) ? data.settings.playlist : [];
+  const count = $('playlist-count');
+  if (count) count.textContent = String(items.length);
+  if (!items.length) {
+    list.innerHTML = '<div class="empty-list">No songs yet. Add a Spotify link or an audio link above.</div>';
+    return;
+  }
+  const def = Number(data.settings.defaultSongIndex || 0);
+  list.innerHTML = items.map((item, i) => `
+    <div class="item-card">
+      <div class="item-thumb reel" style="height:72px;width:72px;">${/spotify\.com/.test(item.url||'') ? '🟢' : '🎵'}</div>
+      <div>
+        <div class="item-title">${esc(item.title || 'Song')} ${i===def ? '<span style="color:#c05f74;font-size:0.75rem;">(default)</span>' : ''}</div>
+        <div class="item-meta">${esc((item.url||'').slice(0,70))}${(item.url||'').length>70?'...':''}</div>
+      </div>
+      <div class="item-actions">
+        <button class="btn-ghost btn-small" data-action="set-default-song" data-index="${i}">Set default</button>
+        <button class="btn-danger" data-action="delete-song" data-index="${i}">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
 function renderSettings() {
   const s = data.settings || {};
   $('setting-name').value = s.siteName || CONFIG.siteName || '';
@@ -209,6 +221,7 @@ function renderAll() {
   renderCats();
   renderReels();
   renderSettings();
+  renderPlaylist();
 }
 
 /* ------------------ ACTIONS ------------------ */
@@ -303,6 +316,25 @@ function bindDelete() {
       if (!confirm('Delete this reel?')) return;
       data.reels = data.reels.filter(p => p.id !== id);
       await save(); renderReels();
+    }
+    if (action === 'delete-song') {
+      const idx = Number(btn.dataset.index);
+      if (!confirm('Remove this song?')) return;
+      data.settings.playlist = (data.settings.playlist || []).filter((_, i) => i !== idx);
+      if (data.settings.defaultSongIndex >= data.settings.playlist.length) data.settings.defaultSongIndex = 0;
+      // sync legacy fields
+      const def = data.settings.playlist[data.settings.defaultSongIndex] || null;
+      data.settings.songUrl = def?.url || '';
+      data.settings.songTitle = def?.title || '';
+      await save(); renderPlaylist();
+    }
+    if (action === 'set-default-song') {
+      const idx = Number(btn.dataset.index);
+      data.settings.defaultSongIndex = idx;
+      const def = (data.settings.playlist || [])[idx];
+      if (def) { data.settings.songUrl = def.url; data.settings.songTitle = def.title || ''; }
+      await save(); renderPlaylist();
+      setStatus('song-status', 'Default song updated ✨', 'success');
     }
   });
 }
@@ -454,11 +486,11 @@ function bindForms() {
     }
   });
 
-  // Song form
+  // Song form (playlist)
   $('song-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.submitter || $('song-form').querySelector('button[type="submit"]');
-    if (btn) { btn.disabled = true; btn.textContent = 'saving...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'adding...'; }
     setStatus('song-status', '');
     try {
       let songUrl = $('song-url').value.trim();
@@ -471,7 +503,7 @@ function bindForms() {
           showProgress('song-progress-wrap', 'song-progress', 'song-progress-text', 100, 'Uploaded!');
         } catch (serverErr) {
           console.warn('Server upload failed, trying client Cloudinary:', serverErr);
-          if (!hasCloudinary()) throw new Error(serverErr.message || 'Upload failed. Configure Cloudinary in .env or src/config.js.');
+          if (!hasCloudinary()) throw new Error(serverErr.message || 'Upload failed.');
           const result = await uploadToCloudinary(file, {
             onProgress: (p) => showProgress('song-progress-wrap', 'song-progress', 'song-progress-text', p, `Uploading... ${p}%`),
           });
@@ -479,20 +511,28 @@ function bindForms() {
           showProgress('song-progress-wrap', 'song-progress', 'song-progress-text', 100, 'Uploaded!');
         }
       }
-      if (!songUrl) throw new Error('Please upload a song or paste a song URL.');
+      if (!songUrl) throw new Error('Please upload a song or paste a Spotify/mp3 link.');
 
-      data.settings.songTitle = $('song-title').value.trim() || 'Bhonduuu’s vibe';
-      data.settings.songUrl = songUrl;
+      const title = $('song-title').value.trim() || 'Bhonduuu’s vibe';
+      if (!Array.isArray(data.settings.playlist)) data.settings.playlist = [];
+      data.settings.playlist.push({ id: uid('song'), title, url: songUrl, createdAt: Date.now() });
+
+      // If first song, make default
+      if (data.settings.playlist.length === 1) data.settings.defaultSongIndex = 0;
+      const def = data.settings.playlist[data.settings.defaultSongIndex || 0] || data.settings.playlist[0];
+      data.settings.songUrl = def.url;
+      data.settings.songTitle = def.title || '';
+
       await save();
-      // Keep the URL field in sync with uploaded result
-      $('song-url').value = songUrl;
+      $('song-form').reset();
       hideProgress('song-progress-wrap', 'song-progress', 'song-progress-text');
-      setStatus('song-status', 'Song saved! The website will use this song 🎵', 'success');
+      renderPlaylist();
+      setStatus('song-status', 'Song added to playlist! 🎵', 'success');
     } catch (err) {
       console.error(err);
-      setStatus('song-status', err.message || 'Failed to save song.', 'error');
+      setStatus('song-status', err.message || 'Failed to add song.', 'error');
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'save song 🎶'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'add to playlist 🎶'; }
     }
   });
 }

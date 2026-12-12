@@ -62,6 +62,8 @@ function defaultData() {
       contactEmail: process.env.CONTACT_TO_EMAIL || 'hello@example.com',
       songTitle: 'Bhonduuu’s vibe',
       songUrl: '/song.mp3',
+      playlist: [],
+      defaultSongIndex: 0,
       heroEyebrow: 'welcome to my little corner',
       heroTitleTop: "hey, i'm",
       heroSub: 'making reels, clicking cute photos, and romanticizing life one frame at a time.',
@@ -195,6 +197,76 @@ app.post('/api/upload', requireAdmin, upload.single('file'), async (req, res) =>
   } catch (err) {
     console.error(err);
     res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Spotify search (client credentials) - for song picker
+let spotifyToken = null;
+let spotifyTokenExpires = 0;
+async function getSpotifyToken() {
+  const id = process.env.SPOTIFY_CLIENT_ID;
+  const secret = process.env.SPOTIFY_CLIENT_SECRET;
+  if (!id || !secret) throw new Error('Spotify not configured');
+  if (spotifyToken && Date.now() < spotifyTokenExpires) return spotifyToken;
+  const body = new URLSearchParams({ grant_type: 'client_credentials' });
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': 'Basic ' + Buffer.from(id + ':' + secret).toString('base64'),
+    },
+    body,
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error_description || json.error || 'Spotify auth failed');
+  spotifyToken = json.access_token;
+  spotifyTokenExpires = Date.now() + (json.expires_in - 60) * 1000;
+  return spotifyToken;
+}
+
+app.get('/api/spotify/search', async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    if (!q) return res.json({ ok: true, items: [] });
+    const token = await getSpotifyToken();
+    const r = await fetch(`https://api.spotify.com/v1/search?type=track&limit=8&q=${encodeURIComponent(q)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const json = await r.json();
+    if (!r.ok) return res.status(400).json({ ok: false, error: json.error?.message || 'Spotify search failed' });
+    const items = (json.tracks?.items || []).map(t => ({
+      id: t.id,
+      title: `${t.name} — ${(t.artists||[]).map(a=>a.name).join(', ')}`,
+      url: t.external_urls?.spotify || '',
+      previewUrl: t.preview_url || '',
+      image: t.album?.images?.[2]?.url || t.album?.images?.[0]?.url || '',
+    }));
+    res.json({ ok: true, items });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/spotify/resolve', async (req, res) => {
+  try {
+    const url = String(req.query.url || '').trim();
+    const m = url.match(/open\.spotify\.com\/track\/([A-Za-z0-9]+)/);
+    if (!m) return res.json({ ok: true, item: null });
+    const token = await getSpotifyToken();
+    const r = await fetch(`https://api.spotify.com/v1/tracks/${m[1]}`, { headers: { Authorization: `Bearer ${token}` } });
+    const t = await r.json();
+    if (!r.ok) return res.status(400).json({ ok:false, error: t.error?.message || 'Spotify track fetch failed' });
+    res.json({ ok:true, item: {
+      id: t.id,
+      title: `${t.name} — ${(t.artists||[]).map(a=>a.name).join(', ')}`,
+      url: t.external_urls?.spotify || url,
+      previewUrl: t.preview_url || '',
+      image: t.album?.images?.[0]?.url || '',
+    }});
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ ok:false, error: err.message });
   }
 });
 
