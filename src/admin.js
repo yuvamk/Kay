@@ -486,7 +486,7 @@ function bindForms() {
     }
   });
 
-  // Admin Spotify search (select song)
+  // Admin Spotify search (select + save as default)
   const adminSearch = $('admin-song-search');
   const adminResults = $('admin-song-results');
   let adminSearchTimer = null;
@@ -500,30 +500,49 @@ function bindForms() {
       const items = json.items || [];
       if (!items.length) { adminResults.innerHTML = '<div class="empty-list">No songs found.</div>'; return; }
       adminResults.innerHTML = items.map((item, i) => `
-        <div class="item-card" style="cursor:pointer" data-song-result="${i}">
-          <div class="item-thumb cat" style="width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;">🎵</div>
+        <div class="item-card">
+          <div class="item-thumb cat" style="width:56px;height:56px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+            ${item.image ? `<img src="${esc(item.image)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">` : '🎵'}
+          </div>
           <div>
             <div class="item-title">${esc(item.title || 'Song')}</div>
-            <div class="item-meta">${item.previewUrl ? 'Playable preview available' : 'No preview (can still save link)'}</div>
+            <div class="item-meta">Spotify track</div>
           </div>
-          <div class="item-actions"><button class="btn-ghost btn-small" type="button">Select</button></div>
+          <div class="item-actions">
+            <button class="btn-ghost btn-small" type="button" data-pick-song="${i}">Use this</button>
+          </div>
         </div>
       `).join('');
-      qa('[data-song-result]', adminResults).forEach((el, i) => {
-        el.addEventListener('click', () => {
-          const item = items[i];
+      qa('[data-pick-song]', adminResults).forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const item = items[Number(btn.dataset.pickSong)];
           if (!item) return;
-          $('song-title').value = item.title || '';
-          $('song-url').value = item.url || '';
-          $('song-url').dataset.previewUrl = item.previewUrl || '';
-          $('song-url').dataset.image = item.image || '';
-          setStatus('song-status', 'Song selected. Click "add to playlist" to save it.', 'success');
-          window.scrollTo({ top: $('song-form').offsetTop - 120, behavior: 'smooth' });
+          try {
+            if (!Array.isArray(data.settings.playlist)) data.settings.playlist = [];
+            data.settings.playlist.push({
+              id: uid('song'),
+              title: item.title || 'Spotify song',
+              url: item.url || '',
+              previewUrl: item.previewUrl || '',
+              image: item.image || '',
+              createdAt: Date.now(),
+            });
+            data.settings.defaultSongIndex = data.settings.playlist.length - 1;
+            const def = data.settings.playlist[data.settings.defaultSongIndex];
+            data.settings.songUrl = def.url;
+            data.settings.songTitle = def.title || '';
+            await save();
+            renderPlaylist();
+            setStatus('song-status', 'Song selected and set as default ✨', 'success');
+          } catch (err) {
+            console.error(err);
+            setStatus('song-status', err.message || 'Failed to save song.', 'error');
+          }
         });
       });
     } catch (err) {
       console.warn(err);
-      adminResults.innerHTML = '<div class="empty-list">Search failed. Try again.</div>';
+      adminResults.innerHTML = '<div class="empty-list">Search failed. Make sure Spotify is connected.</div>';
     }
   }
   if (adminSearch) {
@@ -532,104 +551,6 @@ function bindForms() {
       adminSearchTimer = setTimeout(() => doAdminSongSearch(adminSearch.value), 350);
     });
   }
-
-  // Auto-fetch Spotify song details when link pasted
-  const songUrlInput = $('song-url');
-  const songTitleInput = $('song-title');
-  async function fetchSpotifyDetails(url) {
-    if (!url || !/open\.spotify\.com\/(track|album|playlist)/i.test(url)) return;
-    try {
-      setStatus('song-status', 'Fetching song details...');
-      const res = await fetch(`/api/spotify/resolve?url=${encodeURIComponent(url)}`);
-      const json = await res.json();
-      if (json && json.ok && json.item) {
-        if (songTitleInput && !songTitleInput.value.trim()) songTitleInput.value = json.item.title || '';
-        // store preview/image temporarily
-        songUrlInput.dataset.previewUrl = json.item.previewUrl || '';
-        songUrlInput.dataset.image = json.item.image || '';
-        setStatus('song-status', 'Song details fetched ✨', 'success');
-      } else {
-        setStatus('song-status', '');
-      }
-    } catch (e) {
-      console.warn(e);
-      setStatus('song-status', '');
-    }
-  }
-  if (songUrlInput) {
-    songUrlInput.addEventListener('change', () => fetchSpotifyDetails(songUrlInput.value.trim()));
-    songUrlInput.addEventListener('blur', () => fetchSpotifyDetails(songUrlInput.value.trim()));
-    songUrlInput.addEventListener('paste', () => setTimeout(() => fetchSpotifyDetails(songUrlInput.value.trim()), 100));
-  }
-
-  // Song form (playlist)
-  $('song-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = e.submitter || $('song-form').querySelector('button[type="submit"]');
-    if (btn) { btn.disabled = true; btn.textContent = 'adding...'; }
-    setStatus('song-status', '');
-    try {
-      let songUrl = $('song-url').value.trim();
-      const file = $('song-file').files[0];
-      if (file) {
-        showProgress('song-progress-wrap', 'song-progress', 'song-progress-text', 0, 'Uploading song...');
-        try {
-          const result = await uploadViaServer(file, { wrap: 'song-progress-wrap', bar: 'song-progress', text: 'song-progress-text' });
-          songUrl = result.url;
-          showProgress('song-progress-wrap', 'song-progress', 'song-progress-text', 100, 'Uploaded!');
-        } catch (serverErr) {
-          console.warn('Server upload failed, trying client Cloudinary:', serverErr);
-          if (!hasCloudinary()) throw new Error(serverErr.message || 'Upload failed.');
-          const result = await uploadToCloudinary(file, {
-            onProgress: (p) => showProgress('song-progress-wrap', 'song-progress', 'song-progress-text', p, `Uploading... ${p}%`),
-          });
-          songUrl = result.url;
-          showProgress('song-progress-wrap', 'song-progress', 'song-progress-text', 100, 'Uploaded!');
-        }
-      }
-      if (!songUrl) throw new Error('Please upload a song or paste a Spotify/mp3 link.');
-
-      let title = $('song-title').value.trim();
-      let previewUrl = $('song-url').dataset.previewUrl || '';
-      let image = $('song-url').dataset.image || '';
-
-      // auto-fetch if spotify link and missing details
-      if (!title && /open\.spotify\.com\/(track|album|playlist)/i.test(songUrl)) {
-        try {
-          const res = await fetch(`/api/spotify/resolve?url=${encodeURIComponent(songUrl)}`);
-          const json = await res.json();
-          if (json && json.ok && json.item) {
-            title = title || json.item.title || '';
-            previewUrl = previewUrl || json.item.previewUrl || '';
-            image = image || json.item.image || '';
-          }
-        } catch {}
-      }
-      if (!title) title = 'Bhonduuu’s vibe';
-
-      if (!Array.isArray(data.settings.playlist)) data.settings.playlist = [];
-      data.settings.playlist.push({ id: uid('song'), title, url: songUrl, previewUrl, image, createdAt: Date.now() });
-
-      // Make newly added song the default
-      data.settings.defaultSongIndex = data.settings.playlist.length - 1;
-      const def = data.settings.playlist[data.settings.defaultSongIndex];
-      data.settings.songUrl = def.url;
-      data.settings.songTitle = def.title || '';
-
-      await save();
-      $('song-form').reset();
-      $('song-url').dataset.previewUrl = '';
-      $('song-url').dataset.image = '';
-      hideProgress('song-progress-wrap', 'song-progress', 'song-progress-text');
-      renderPlaylist();
-      setStatus('song-status', 'Song added to playlist! 🎵', 'success');
-    } catch (err) {
-      console.error(err);
-      setStatus('song-status', err.message || 'Failed to add song.', 'error');
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'add to playlist 🎶'; }
-    }
-  });
 }
 
 /* ------------------ BOOT ------------------ */

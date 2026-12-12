@@ -275,32 +275,11 @@
               <div class="stack-form" style="margin-bottom:18px;">
                 <label class="field">
                   <span class="field-label">Search song from Spotify</span>
-                  <input class="field-input" type="text" id="admin-song-search" placeholder="Type song name..." />
+                  <input class="field-input" type="text" id="admin-song-search" placeholder="Type song or artist name..." />
                 </label>
-                <div class="items-list" id="admin-song-results" style="max-height:260px;"></div>
-              </div>
-
-              <form id="song-form" class="stack-form">
-                <label class="field">
-                  <span class="field-label">Song title</span>
-                  <input class="field-input" type="text" id="song-title" placeholder="Song name" />
-                </label>
-                <label class="field">
-                  <span class="field-label">Upload song file (optional)</span>
-                  <input class="field-input" type="file" id="song-file" accept="audio/*" />
-                </label>
-                <div class="or-divider"><span>or paste link</span></div>
-                <label class="field">
-                  <span class="field-label">Song / Spotify link</span>
-                  <input class="field-input" type="url" id="song-url" placeholder="Paste Spotify track/playlist link or mp3 link" />
-                </label>
-                <div class="upload-progress" id="song-progress-wrap">
-                  <div class="upload-progress-bar"><div class="upload-progress-fill" id="song-progress"></div></div>
-                  <span class="upload-progress-text" id="song-progress-text"></span>
-                </div>
-                <button type="submit" class="btn-primary">add to playlist 🎶</button>
+                <div class="items-list" id="admin-song-results" style="max-height:320px;"></div>
                 <p class="form-status" id="song-status"></p>
-              </form>
+              </div>
 
               <hr class="panel-divider" />
               <div class="panel-card-head">
