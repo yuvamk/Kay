@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bhonduuu Admin ✨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/admin.css" />
+  </head>
+  <body>
+    <div class="admin-bg" aria-hidden="true">
+      <span class="blob blob-a"></span>
+      <span class="blob blob-b"></span>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="login-wrap" id="login-wrap">
+      <div class="login-card">
+        <div class="login-badge">🐾</div>
+        <p class="login-eyebrow">Bhonduuu's secret corner</p>
+        <h1 class="login-title">Admin panel</h1>
+        <p class="login-sub">Enter the password to manage your photos, reels, cats & vibes.</p>
+        <form id="login-form" class="login-form">
+          <label class="field">
+            <span class="field-label">Password</span>
+            <input class="field-input" type="password" id="password-input" placeholder="Enter admin password" autocomplete="current-password" required />
+          </label>
+          <button type="submit" class="btn-primary btn-full">let me in ✨</button>
+          <p class="form-status" id="login-status"></p>
+        </form>
+        <p class="login-hint">Default password is set in <code>src/config.js</code> (change it!).</p>
+        <a class="back-link" href="/">← back to website</a>
+      </div>
+    </div>
+
+    <!-- ADMIN APP -->
+    <div class="admin-app hidden" id="admin-app">
+      <header class="admin-topbar">
+        <div class="admin-topbar-left">
+          <a class="admin-brand" href="/">
+            <span class="admin-brand-script">Bhonduuu</span>
+            <span class="admin-brand-tag">admin</span>
+          </a>
+        </div>
+        <div class="admin-topbar-right">
+          <span class="mode-pill" id="mode-pill">mode: ...</span>
+          <a class="btn-ghost btn-small" href="/" target="_blank">open site ↗</a>
+          <button class="btn-ghost btn-small" id="logout-btn">logout</button>
+        </div>
+      </header>
+
+      <main class="admin-main">
+        <div class="admin-intro">
+          <div>
+            <p class="eyebrow">hey Bhonduuu 👋</p>
+            <h2 class="admin-title">Manage your cute little universe</h2>
+            <p class="admin-sub">Add photos, reels, cat pics, and update your vibe settings. Changes save to your configured storage.</p>
+          </div>
+          <div class="status-cards">
+            <div class="status-card">
+              <span class="status-card-label">Storage</span>
+              <span class="status-card-value" id="storage-status">...</span>
+            </div>
+            <div class="status-card">
+              <span class="status-card-label">Cloudinary</span>
+              <span class="status-card-value" id="cloudinary-status">...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-tabs">
+          <button class="tab active" data-tab="photos">📸 Photos</button>
+          <button class="tab" data-tab="reels">🎬 Reels</button>
+          <button class="tab" data-tab="cats">🐱 Cats</button>
+          <button class="tab" data-tab="settings">✨ Settings & Song</button>
+        </div>
+
+        <!-- PHOTOS TAB -->
+        <section class="tab-panel active" id="tab-photos">
+          <div class="panel-grid">
+            <div class="panel-card">
+              <h3 class="panel-title">Add a photo</h3>
+              <p class="panel-sub">Upload to Cloudinary or paste an image URL.</p>
+              <form id="photo-form" class="stack-form">
+                <label class="field">
+                  <span class="field-label">Upload photo file</span>
+                  <input class="field-input" type="file" id="photo-file" accept="image/*" />
+                </label>
+                <div class="or-divider"><span>or paste URL</span></div>
+                <label class="field">
+                  <span class="field-label">Image URL</span>
+                  <input class="field-input" type="url" id="photo-url" placeholder="https://..." />
+                </label>
+                <label class="field">
+                  <span class="field-label">Caption</span>
+                  <input class="field-input" type="text" id="photo-caption" placeholder="cute caption..." />
+                </label>
+                <div class="upload-progress" id="photo-progress-wrap">
+                  <div class="upload-progress-bar"><div class="upload-progress-fill" id="photo-progress"></div></div>
+                  <span class="upload-progress-text" id="photo-progress-text"></span>
+                </div>
+                <button type="submit" class="btn-primary" id="photo-submit">add photo ✨</button>
+                <p class="form-status" id="photo-status"></p>
+              </form>
+            </div>
+            <div class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <h3 class="panel-title">Your photos</h3>
+                  <p class="panel-sub">These show up in the portfolio gallery.</p>
+                </div>
+                <span class="count-pill" id="photos-count">0</span>
+              </div>
+              <div class="items-list" id="photos-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- REELS TAB -->
+        <section class="tab-panel" id="tab-reels">
+          <div class="panel-grid">
+            <div class="panel-card">
+              <h3 class="panel-title">Add a reel / video</h3>
+              <p class="panel-sub">Paste an Instagram reel link, a video URL, or upload a video file to Cloudinary.</p>
+              <form id="reel-form" class="stack-form">
+                <label class="field">
+                  <span class="field-label">Upload video file (optional)</span>
+                  <input class="field-input" type="file" id="reel-file" accept="video/*" />
+                </label>
+                <div class="or-divider"><span>or paste URL</span></div>
+                <label class="field">
+                  <span class="field-label">Reel/Video URL (Instagram link or .mp4)</span>
+                  <input class="field-input" type="url" id="reel-url" placeholder="https://www.instagram.com/reel/..." />
+                </label>
+                <label class="field">
+                  <span class="field-label">Thumbnail URL (optional, for video files)</span>
+                  <input class="field-input" type="url" id="reel-thumb" placeholder="https://..." />
+                </label>
+                <label class="field">
+                  <span class="field-label">Caption</span>
+                  <input class="field-input" type="text" id="reel-caption" placeholder="reel caption..." />
+                </label>
+                <div class="upload-progress" id="reel-progress-wrap">
+                  <div class="upload-progress-bar"><div class="upload-progress-fill" id="reel-progress"></div></div>
+                  <span class="upload-progress-text" id="reel-progress-text"></span>
+                </div>
+                <button type="submit" class="btn-primary" id="reel-submit">add reel ✨</button>
+                <p class="form-status" id="reel-status"></p>
+              </form>
+            </div>
+            <div class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <h3 class="panel-title">Your reels</h3>
+                  <p class="panel-sub">Manage your reel links and videos.</p>
+                </div>
+                <span class="count-pill" id="reels-count">0</span>
+              </div>
+              <div class="items-list" id="reels-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CATS TAB -->
+        <section class="tab-panel" id="tab-cats">
+          <div class="panel-grid">
+            <div class="panel-card">
+              <h3 class="panel-title">Add a cat pic 🐾</h3>
+              <p class="panel-sub">Because the bosses deserve their own section.</p>
+              <form id="cat-form" class="stack-form">
+                <label class="field">
+                  <span class="field-label">Upload cat photo</span>
+                  <input class="field-input" type="file" id="cat-file" accept="image/*" />
+                </label>
+                <div class="or-divider"><span>or paste URL</span></div>
+                <label class="field">
+                  <span class="field-label">Image URL</span>
+                  <input class="field-input" type="url" id="cat-url" placeholder="https://..." />
+                </label>
+                <label class="field">
+                  <span class="field-label">Cat name</span>
+                  <input class="field-input" type="text" id="cat-name" placeholder="e.g. The Boss" />
+                </label>
+                <label class="field">
+                  <span class="field-label">Caption</span>
+                  <input class="field-input" type="text" id="cat-caption" placeholder="what is this cat's vibe?" />
+                </label>
+                <div class="upload-progress" id="cat-progress-wrap">
+                  <div class="upload-progress-bar"><div class="upload-progress-fill" id="cat-progress"></div></div>
+                  <span class="upload-progress-text" id="cat-progress-text"></span>
+                </div>
+                <button type="submit" class="btn-primary" id="cat-submit">add cat 🐱</button>
+                <p class="form-status" id="cat-status"></p>
+              </form>
+            </div>
+            <div class="panel-card">
+              <div class="panel-card-head">
+                <div>
+                  <h3 class="panel-title">Your cats</h3>
+                  <p class="panel-sub">The real stars of the website.</p>
+                </div>
+                <span class="count-pill" id="cats-count">0</span>
+              </div>
+              <div class="items-list" id="cats-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="panel-grid">
+            <div class="panel-card">
+              <h3 class="panel-title">Profile & vibe settings</h3>
+              <p class="panel-sub">Update your name, bio, Instagram, and contact email.</p>
+              <form id="settings-form" class="stack-form">
+                <label class="field">
+                  <span class="field-label">Display name</span>
+                  <input class="field-input" type="text" id="setting-name" placeholder="Bhonduuu" />
+                </label>
+                <label class="field">
+                  <span class="field-label">Tagline</span>
+                  <input class="field-input" type="text" id="setting-tagline" placeholder="cute chaos..." />
+                </label>
+                <label class="field">
+                  <span class="field-label">About text</span>
+                  <textarea class="field-input field-textarea" id="setting-about" rows="5" placeholder="About you..."></textarea>
+                </label>
+                <div class="form-row">
+                  <label class="field">
+                    <span class="field-label">Instagram handle</span>
+                    <input class="field-input" type="text" id="setting-ig-handle" placeholder="@bhonduuu" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Instagram URL</span>
+                    <input class="field-input" type="url" id="setting-ig-url" placeholder="https://instagram.com/..." />
+                  </label>
+                </div>
+                <label class="field">
+                  <span class="field-label">Contact email (receives form messages)</span>
+                  <input class="field-input" type="email" id="setting-email" placeholder="you@example.com" />
+                </label>
+
+                <hr class="panel-divider" />
+                <h3 class="panel-title">Website text (dynamic)</h3>
+                <p class="panel-sub">Change the lighter/section text on the website anytime. For titles, wrap the accent word in *stars* (example: cute face, *chaotic* grace.)</p>
+
+                <div class="form-row">
+                  <label class="field"><span class="field-label">Hero eyebrow</span><input class="field-input" id="setting-hero-eyebrow" /></label>
+                  <label class="field"><span class="field-label">Hero top line</span><input class="field-input" id="setting-hero-top" /></label>
+                </div>
+                <label class="field"><span class="field-label">Hero subtitle (main)</span><input class="field-input" id="setting-hero-sub" /></label>
+                <label class="field"><span class="field-label">Hero subtitle (funny small line)</span><input class="field-input" id="setting-hero-sub-funny" /></label>
+                <div class="form-row">
+                  <label class="field"><span class="field-label">About eyebrow</span><input class="field-input" id="setting-about-eyebrow" /></label>
+                  <label class="field"><span class="field-label">About title</span><input class="field-input" id="setting-about-title" placeholder="cute face, *chaotic* grace." /></label>
+                </div>
+                <div class="form-row">
+                  <label class="field"><span class="field-label">Gallery title</span><input class="field-input" id="setting-gallery-title" placeholder="frames full of *feelings*" /></label>
+                  <label class="field"><span class="field-label">Gallery text</span><input class="field-input" id="setting-gallery-lead" /></label>
+                </div>
+                <div class="form-row">
+                  <label class="field"><span class="field-label">Reels title</span><input class="field-input" id="setting-reels-title" placeholder="little moments in *motion*" /></label>
+                  <label class="field"><span class="field-label">Reels text</span><input class="field-input" id="setting-reels-lead" /></label>
+                </div>
+                <div class="form-row">
+                  <label class="field"><span class="field-label">Cats title</span><input class="field-input" id="setting-cats-title" placeholder="my *purr-fect* little world" /></label>
+                  <label class="field"><span class="field-label">Cats text</span><input class="field-input" id="setting-cats-lead" /></label>
+                </div>
+                <div class="form-row">
+                  <label class="field"><span class="field-label">Contact title</span><input class="field-input" id="setting-contact-title" placeholder="wanna *collab*?" /></label>
+                  <label class="field"><span class="field-label">Contact text</span><input class="field-input" id="setting-contact-lead" /></label>
+                </div>
+                <label class="field"><span class="field-label">Contact small note</span><input class="field-input" id="setting-contact-note" /></label>
+                <label class="field"><span class="field-label">Footer note</span><input class="field-input" id="setting-footer-note" /></label>
+
+                <button type="submit" class="btn-primary">save settings ✨</button>
+                <p class="form-status" id="settings-status"></p>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <h3 class="panel-title">Website song 🎵</h3>
+              <p class="panel-sub">Set the song that plays on the website. You can paste a direct audio URL (.mp3) or upload a song file to Cloudinary.</p>
+              <form id="song-form" class="stack-form">
+                <label class="field">
+                  <span class="field-label">Song title</span>
+                  <input class="field-input" type="text" id="song-title" placeholder="Song name" />
+                </label>
+                <label class="field">
+                  <span class="field-label">Upload song file</span>
+                  <input class="field-input" type="file" id="song-file" accept="audio/*" />
+                </label>
+                <div class="or-divider"><span>or paste URL</span></div>
+                <label class="field">
+                  <span class="field-label">Song URL (.mp3 / audio link)</span>
+                  <input class="field-input" type="url" id="song-url" placeholder="https://.../song.mp3" />
+                </label>
+                <div class="upload-progress" id="song-progress-wrap">
+                  <div class="upload-progress-bar"><div class="upload-progress-fill" id="song-progress"></div></div>
+                  <span class="upload-progress-text" id="song-progress-text"></span>
+                </div>
+                <button type="submit" class="btn-primary">save song 🎶</button>
+                <p class="form-status" id="song-status"></p>
+              </form>
+
+              <hr class="panel-divider" />
+
+              <h3 class="panel-title">Setup notes</h3>
+              <ul class="setup-notes">
+                <li><strong>Cloudinary:</strong> add <code>cloudName</code> and <code>uploadPreset</code> in <code>src/config.js</code> to enable uploads.</li>
+                <li><strong>Dynamic data (all devices):</strong> add Firebase config in <code>src/config.js</code> (Firestore). Without it, data saves in this browser (localStorage).</li>
+                <li><strong>Contact emails:</strong> add EmailJS keys in <code>src/config.js</code>. Without it, the form opens the visitor's email app (mailto).</li>
+                <li><strong>Song:</strong> you can also put a file named <code>song.mp3</code> in the <code>public/</code> folder.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>
